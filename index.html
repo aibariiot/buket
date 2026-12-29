@@ -26,6 +26,8 @@ h1{font:400 clamp(44px,9vw,72px)/1 Forum,Georgia,serif;margin:0}
 #lg{text-shadow:0 1px 10px #081c17}
 .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 button{font:600 16px/1.2 "Golos Text",system-ui,sans-serif;min-height:46px;padding:10px 18px;border:0;border-radius:23px;background:var(--pink);color:var(--wine);cursor:pointer;pointer-events:auto}
+#msg{max-width:440px;margin:0 auto 12px;padding:18px 22px;border-radius:20px;background:#0b261fe8;font-size:17px;text-wrap:pretty}#msg p{margin:0}#msg p+p{margin-top:12px;font:400 25px/1.25 Forum,Georgia,serif;color:var(--pink)}
+button.red{background:#c4203a;color:#fff}
 button.q{background:#0b261fd9;color:var(--ink)}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #all{position:fixed;inset:0;background:#0b261ff5;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) max(5vw,16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 32px) max(5vw,16px,env(safe-area-inset-left,0px))}
@@ -43,7 +45,8 @@ h2{font:400 32px/1.1 Forum,Georgia,serif;margin:0}
 <div id="scene"></div>
 <div class="top" id="top"><h1>Zhibek</h1><p>101 роза из твоего имени на 101 языке</p></div>
 <div class="bot"><div id="card" aria-live="polite" hidden><div id="nm"></div><div id="lg"></div></div>
-<div class="row"><button id="next">Рассмотреть розу</button><button id="home" class="q" hidden>Весь букет</button><button id="open" class="q">Все имена</button><button id="again" class="q">Собрать снова</button></div></div>
+<div id="msg" aria-live="polite" hidden><p>Я записал твоё имя на 101 языке. И на каждом оно для меня значит одно и то же: любимая.</p><p>Жібек, сен менің ең әдемі гүлімсің.</p></div>
+<div class="row"><button id="last" class="red" hidden>Есть ещё одна роза</button><button id="next">Рассмотреть розу</button><button id="home" class="q" hidden>Весь букет</button><button id="open" class="q">Все имена</button><button id="again" class="q">Собрать снова</button></div></div>
 <div id="all" hidden><header><h2>101 имя</h2><button id="close">К букету</button></header><div id="list"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -214,7 +217,7 @@ const cell=new Float32Array(C*2);N.forEach((_,i)=>{cell[i*2]=i%cols;cell[i*2+1]=
 G.setAttribute('cell',new T.InstancedBufferAttribute(cell,2));
 const op=new T.InstancedBufferAttribute(new Float32Array(C),1);op.setUsage(T.DynamicDrawUsage);G.setAttribute('op',op);
 const mat=new T.MeshLambertMaterial({side:T.DoubleSide});
-mat.onBeforeCompile=s=>{s.uniforms.tx={value:tx};
+const rm=new T.MeshLambertMaterial({side:T.DoubleSide,color:0xd3122e});rm.onBeforeCompile=mat.onBeforeCompile=s=>{s.uniforms.tx={value:tx};
  s.vertexShader='attribute vec3 bud,budN;attribute vec2 cell;attribute float ao,op;varying vec2 vL,vC;varying float vA,vD;\n'+s.vertexShader
   .replace('#include <beginnormal_vertex>','vec3 objectNormal=normalize(mix(budN,normal,op));')
   .replace('#include <begin_vertex>','vec3 transformed=mix(bud,position,op);vL=uv;vC=cell;vA=ao;vD=-(modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).z;');
@@ -233,6 +236,9 @@ for(let i=0;i<C;i++){const c=1-(i+.4)/C*top,s=Math.sqrt(1-c*c),a=i*2.39996,n=new
  qs.push(new T.Quaternion().setFromUnitVectors(up,d).multiply(new T.Quaternion().setFromAxisAngle(up,rnd()*6.28)));sc.push(1.2+rnd()*.2);
  const w=rnd();M.setColorAt(i,col.setRGB(1,mix(.965,1,w),mix(.92,1,w)))}
 
+// --- 102-я роза
+const RG=G.clone(),ro=new T.InstancedBufferAttribute(new Float32Array(1),1);RG.setAttribute('op',ro);RG.setAttribute('cell',new T.InstancedBufferAttribute(new Float32Array(2),2));
+const red=new T.InstancedMesh(RG,rm,1),RP=new T.Vector3(0,R0*.86+1.1,0);red.frustumCulled=false;red.visible=false;B.add(red);let rt=0;
 // --- зелень под розами
 const green=new T.MeshLambertMaterial({color:0x10260f,side:T.DoubleSide});
 const dome=new T.Mesh(new T.SphereGeometry(R0-.75,40,14,0,6.2832,0,1.06),green);dome.scale.y=.86;dome.position.y=-.42;B.add(dome);
@@ -288,22 +294,25 @@ scene.add(new T.Points(sg,new T.PointsMaterial({map:new T.CanvasTexture(dc),size
 
 // --- камера
 const ctl=new T.OrbitControls(cam,gl.domElement);Object.assign(ctl,{enablePan:false,enableDamping:true,dampingFactor:.08,minDistance:3.2,maxDistance:70,rotateSpeed:.7});
-let sel=-1,tw=null,spin=0;const home={p:new T.Vector3(),t:new T.Vector3(0,-.7,0)};
+let done=false,sel=-1,tw=null,spin=0;const home={p:new T.Vector3(),t:new T.Vector3(0,-.7,0)};
 function size(){const w=box.clientWidth||1,h=box.clientHeight||1;gl.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
  const k=Math.tan(17.5*Math.PI/180),d=Math.max(8.9/k,7/(k*cam.aspect));home.p.set(0,d*.16,d);if(sel<0&&!tw){cam.position.copy(home.p);ctl.target.copy(home.t)}}
 new ResizeObserver(size).observe(box);size();
 const go=(p,t)=>{if(calm){cam.position.copy(p);ctl.target.copy(t);return}tw={a:cam.position.clone(),b:p.clone(),c:ctl.target.clone(),d:t.clone(),s:performance.now()}};
-function pick(i){if(performance.now()-t0<DUR)t0=-1e9;sel=i;const o=N[i];$('nm').textContent=o.n;$('nm').style.fontFamily=o.f==='Noto Sans'?'':`"${o.f}"`;$('lg').textContent=note[i]||o.l;
+function pick(i){if(performance.now()-t0<DUR)t0=-1e9;sel=i;$('msg').hidden=true;$('next').hidden=$('open').hidden=false;ui();const o=N[i];$('nm').textContent=o.n;$('nm').style.fontFamily=o.f==='Noto Sans'?'':`"${o.f}"`;$('lg').textContent=note[i]||o.l;
  $('card').hidden=$('home').hidden=false;$('again').hidden=true;$('next').textContent='Следующая роза';$('top').style.opacity=0;
  B.updateWorldMatrix(true,false);const c=B.localToWorld(pos[i].clone()),n=nor[i].clone().transformDirection(B.matrixWorld);
  if(n.y>.9){n.y=.9;n.normalize()}
  const dist=cam.aspect<1?5.4:4.6;go(c.clone().addScaledVector(n,dist),c.addScaledVector(new T.Vector3(0,-1,0),cam.aspect<1?.35:.3))}
-function back(){sel=-1;$('card').hidden=$('home').hidden=true;$('again').hidden=false;$('next').textContent='Рассмотреть розу';$('top').style.opacity=1;go(home.p,home.t)}
+function ui(){$('last').hidden=!(done&&sel<0);$('last').textContent=rt?'102-я роза':'Есть ещё одна роза'}
+$('last').onclick=()=>{sel=999;if(!rt)rt=performance.now()+(calm?-1e5:500);$('card').hidden=$('again').hidden=$('next').hidden=$('open').hidden=true;$('msg').hidden=$('home').hidden=false;$('top').style.opacity=0;ui();
+ B.updateWorldMatrix(true,false);const c=B.localToWorld(RP.clone()),n=up.clone().transformDirection(B.matrixWorld);go(c.clone().addScaledVector(n,cam.aspect<1?9.5:9),c.addScaledVector(new T.Vector3(0,-1,0),cam.aspect<1?1.1:1.5))};
+function back(){sel=-1;$('msg').hidden=true;$('next').hidden=$('open').hidden=false;$('card').hidden=$('home').hidden=true;$('again').hidden=false;$('next').textContent='Рассмотреть розу';$('top').style.opacity=1;ui();go(home.p,home.t)}
 let last=-1;
 $('next').onclick=()=>{last=(last+1)%C;pick(last)};$('home').onclick=back;$('open').onclick=()=>{$('all').hidden=false;$('close').focus()};
 $('close').onclick=()=>{$('all').hidden=true;$('open').focus()};addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('all').hidden)$('close').click();else if(sel>=0)back()}});
 $('list').onclick=e=>{const b=e.target.closest('button');if(b){$('all').hidden=true;last=+b.dataset.i;pick(last)}};
-const DUR=9500;let t0=calm?-1e9:performance.now()+400;$('again').onclick=()=>{t0=performance.now();done=false};
+const DUR=9500;let t0=calm?-1e9:performance.now()+400;$('again').onclick=()=>{t0=performance.now();done=false;rt=0;ui()};
 let dn=null;gl.domElement.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];tw=null});
 gl.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8)return;
  const w=box.clientWidth,h=box.clientHeight;let best=-1,bd=1e9;B.updateWorldMatrix(true,false);
@@ -311,15 +320,16 @@ gl.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0
   const dz=c.distanceTo(cam.position);c.project(cam);const d=Math.hypot((c.x+1)/2*w-e.clientX,(1-c.y)/2*h-e.clientY);if(d<bd&&d<h/dz*1.1){bd=d;best=i}});
  if(best>=0){last=best;pick(best)}});
 
-let done=false,pt=performance.now();
+let pt=performance.now();
 function grow(now){const e=now-t0;
  for(let i=0;i<C;i++){const st=1200+i*42,f=sat((e-st+1200)/2300),b=sat((e-st-900)/2000),s=sc[i]*(b<=0?.0001:Math.min(1,.15+1.1*ez(b)));
   pr.array[i]=f;op.array[i]=ez(sat((b-.15)/.85));M.setMatrixAt(i,m4.compose(pos[i],qs[i],sv.set(s,s,s)))}
  const pp=ez(sat(e/2200));paper.scale.set(mix(.25,1,pp),mix(.6,1,pp),mix(.25,1,pp));dome.scale.set(pp,.86*pp,pp);leaf.visible=e>5200;
- pr.needsUpdate=op.needsUpdate=M.instanceMatrix.needsUpdate=true;fly.visible=e<DUR;done=e>DUR}
+ pr.needsUpdate=op.needsUpdate=M.instanceMatrix.needsUpdate=true;fly.visible=e<DUR;done=e>DUR;if(done)ui()}
 window.__skip=()=>{t0=-1e9;done=false};window.__pick=pick;window.__at=x=>{t0=performance.now()-x;done=false};
 gl.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min(.05,(now-pt)/1000);pt=now;
  if(!done)grow(now);
+ red.visible=rt>0&&now>rt;if(red.visible){const b=sat((now-rt)/3200),z=1.9*(.12+.88*ez(sat(b*1.4)));ro.array[0]=ez(sat((b-.2)/.8));ro.needsUpdate=true;red.setMatrixAt(0,m4.compose(sv.copy(RP).setY(RP.y-1.3*(1-ez(b))).clone(),new T.Quaternion(),sv.set(z,z,z)));red.instanceMatrix.needsUpdate=true}
  if(!calm){spin+=((sel<0?.13:0)-spin)*.05;B.rotation.y+=spin*dt;for(let i=0;i<sn;i++){sp[i*3+1]-=dt*(.5+i%5*.12);sp[i*3]+=Math.sin(now/1700+i)*dt*.15;if(sp[i*3+1]<-17)sp[i*3+1]=17}sg.attributes.position.needsUpdate=true}
  if(tw){const k=sat((now-tw.s)/1300),z=ez(k);cam.position.lerpVectors(tw.a,tw.b,z);ctl.target.lerpVectors(tw.c,tw.d,z);if(k>=1)tw=null}
  ctl.update();gl.render(scene,cam)});
