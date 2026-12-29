@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#081c17">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Букет для Zhibek</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Golos+Text:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f2f27;--deep:#081c17;--ink:#fff6e6;--pink:#f3cbd6;--wine:#4a1526}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:var(--deep);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow:hidden}
+#scene{position:fixed;inset:0;background:
+radial-gradient(circle at 12% 20%,#d9a44a55 0 1.2%,#0000 5%),radial-gradient(circle at 86% 13%,#c9384a66 0 2%,#0000 7%),
+radial-gradient(circle at 92% 58%,#e9c27a44 0 1.6%,#0000 6%),radial-gradient(circle at 6% 66%,#c9384a55 0 1.8%,#0000 7%),
+radial-gradient(circle at 74% 84%,#e9c27a33 0 1.4%,#0000 5%),radial-gradient(ellipse at 50% 42%,#2b6351 0,#14392f 48%,#081c17 100%)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.top,.bot{position:fixed;left:0;right:0;text-align:center;pointer-events:none;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{top:calc(env(safe-area-inset-top,0px) + 18px);transition:opacity .5s}
+h1{font:400 clamp(44px,9vw,72px)/1 Forum,Georgia,serif;margin:0}
+.top p{margin:6px 0 0}
+.bot{bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+#card{width:fit-content;max-width:100%;margin:0 auto 12px;padding:4px 26px 12px;border-radius:20px;background:#0b261fe0}
+#nm{font:400 clamp(38px,9vw,60px)/1.35 Forum,"Noto Sans",Georgia,serif;text-shadow:0 2px 18px #081c17}
+#lg{text-shadow:0 1px 10px #081c17}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+button{font:600 16px/1.2 "Golos Text",system-ui,sans-serif;min-height:46px;padding:10px 18px;border:0;border-radius:23px;background:var(--pink);color:var(--wine);cursor:pointer;pointer-events:auto}
+button.q{background:#0b261fd9;color:var(--ink)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#all{position:fixed;inset:0;background:#0b261ff5;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) max(5vw,16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 32px) max(5vw,16px,env(safe-area-inset-left,0px))}
+#all header{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1100px;margin:0 auto 14px}
+h2{font:400 32px/1.1 Forum,Georgia,serif;margin:0}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:4px 12px;max-width:1100px;margin:auto}
+#list button{background:none;color:var(--ink);text-align:left;border-radius:8px;padding:8px;font-weight:400}
+#list button:hover{background:#1c4a3d}
+#list b{display:block;font-weight:400;font-size:24px;line-height:1.5}
+#list span{font-size:14px;color:var(--pink)}
+</style>
+</head><body>
+<script>try{const w=window.Telegram&&Telegram.WebApp;if(w){w.ready();w.expand();if(w.isVersionAtLeast('6.1')){w.setHeaderColor('#081c17');w.setBackgroundColor('#081c17')}if(w.isVersionAtLeast('7.7'))w.disableVerticalSwipes()}}catch(e){}</script>
+
+<div id="scene"></div>
+<div class="top" id="top"><h1>Zhibek</h1><p>101 роза из твоего имени на 101 языке</p></div>
+<div class="bot"><div id="card" aria-live="polite" hidden><div id="nm"></div><div id="lg"></div></div>
+<div class="row"><button id="next">Рассмотреть розу</button><button id="home" class="q" hidden>Весь букет</button><button id="open" class="q">Все имена</button><button id="again" class="q">Собрать снова</button></div></div>
+<div id="all" hidden><header><h2>101 имя</h2><button id="close">К букету</button></header><div id="list"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+// язык | имя | шрифт Noto (пусто = Noto Sans)
+const N=`Казахский|Жібек
+Галисийский|Xibek
+Персидский|ژیبک|Naskh Arabic
+Китайский|吉别克|Sans SC
+Грузинский|ჟიბეკ|Sans Georgian
+Французский|Jibek
+Хинди|झिबेक|Sans Devanagari
+Корейский|지벡|Sans KR
+Русский|Жибек
+Тамильский|ஜிபெக்|Sans Tamil
+Английский|Zhibek
+Японский|ジベク|Sans JP
+Армянский|Ժիբեկ|Sans Armenian
+Арабский|جيبيك|Naskh Arabic
+Турецкий|Jibek
+Тайский|ชิเบก|Sans Thai
+Греческий|Ζιμπέκ
+Тибетский|ཞི་བེག|Serif Tibetan
+Чешский|Žibek
+Бенгальский|ঝিবেক|Sans Bengali
+Иврит|ז׳יבק|Sans Hebrew
+Итальянский|Gibek
+Монгольский|ᠵᠢᠪᠡᠺ|Sans Mongolian
+Амхарский|ዢቤክ|Sans Ethiopic
+Узбекский|Jibek
+Кхмерский|ជីបេក|Sans Khmer
+Польский|Żybek
+Яванский|ꦗꦶꦧꦺꦏ꧀|Sans Javanese
+Немецкий|Schibek
+Телугу|ఝిబెక్|Sans Telugu
+Окситанский|Gibek
+Берберский|ⵊⵉⴱⴻⴽ|Sans Tifinagh
+Испанский|Yibek
+Урду|ژیبیک|Naskh Arabic
+Венгерский|Zsibek
+Бирманский|ဂျီဘက်|Sans Myanmar
+Азербайджанский|Jibek
+Гуджарати|ઝિબેક|Sans Gujarati
+Нидерландский|Zjibek
+Сингальский|ජිබෙක්|Sans Sinhala
+Белорусский|Жыбек
+Инуктитут|ᔨᐱᒃ|Sans Canadian Aboriginal
+Португальский|Jibek
+Уйгурский|ژىبەك|Naskh Arabic
+Эсперанто|Ĵibek
+Каннада|ಝಿಬೆಕ್|Sans Kannada
+Туркменский|Žibek
+Лаосский|ຊິເບກ|Sans Lao
+Румынский|Jibek
+Балийский|ᬚᬶᬩᬾᬓ᭄|Sans Balinese
+Татарский|Жибек
+Малаялам|ഝിബെക്|Sans Malayalam
+Шведский|Sjibek
+Кантонский|吉別克|Sans HK
+Каталанский|Gibek
+Идиш|זשיבעק|Sans Hebrew
+Болгарский|Жибек
+Панджаби|ਝਿਬੇਕ|Sans Gurmukhi
+Вьетнамский|Gi-bếch
+Мальдивский|ޜިބެކް|Sans Thaana
+Каракалпакский|Jibek
+Сирийский|ܓܝܒܟ|Sans Syriac
+Словацкий|Žibek
+Ория|ଝିବେକ|Sans Oriya
+Норвежский|Sjibek
+Манинка|ߖߌߓߍߞ|Sans NKo
+Сербский|Жибек
+Сунданский|ᮏᮤᮘᮦᮊ᮪|Sans Sundanese
+Курдский (курманджи)|Jîbek
+Пушту|ژیبېک|Naskh Arabic
+Литовский|Žibek
+Сантальский|ᱡᱤᱵᱮᱠ|Sans Ol Chiki
+Исландский|Sjíbek
+Маратхи|झिबेक|Sans Devanagari
+Албанский|Zhibek
+Фула|𞤔𞤭𞤦𞤫𞤳|Sans Adlam
+Башкирский|Жибек
+Манипури|ꯖꯤꯕꯦꯛ|Sans Meetei Mayek
+Мальтийский|Ġibek
+Коптский|ϫⲓⲃⲉⲕ|Sans Coptic
+Финский|Žibek
+Непальский|झिबेक|Sans Devanagari
+Бретонский|Jibek
+Курдский (сорани)|ژیبەک|Naskh Arabic
+Датский|Sjibek
+Ассамский|ঝিবেক|Sans Bengali
+Латышский|Žibek
+Тигринья|ዢቤክ|Sans Ethiopic
+Крымскотатарский|Jibek
+Санскрит|झिबेक्|Sans Devanagari
+Эстонский|Žibek
+Македонский|Жибек
+Индонезийский|Zhibek
+Таджикский|Жибек
+Словенский|Žibek
+Малайский|Zhibek
+Якутский|Жибек
+Хорватский|Žibek
+Филиппинский|Zhibek
+Баскский|Zhibek
+Суахили|Zhibek`.split('\n').map(s=>{const[l,n,f]=s.split('|');return{l,n,f:'Noto '+(f||'Sans')}});
+const C=N.length, note={0:'Казахский. Жібек значит «шёлк»'};
+const font=(o,px)=>`${px}px "${o.f}","Noto Sans",system-ui,sans-serif`;
+
+// веб-шрифты: только нужные буквы
+const by={};N.forEach(o=>by[o.f]=(by[o.f]||'')+o.n);
+for(const f in by){const l=document.createElement('link');l.rel='stylesheet';
+ l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+'&display=swap&text='+encodeURIComponent([...new Set(by[f])].join(''));
+ l.onload=()=>document.fonts.load(`40px "${f}"`,by[f]).then(()=>{clearTimeout(redraw);redraw=setTimeout(()=>paint&&paint(),500)}).catch(()=>{});
+ document.head.append(l)}
+let redraw=0,paint=null;
+
+$('list').innerHTML=N.map((o,i)=>`<button data-i="${i}"><b style='font-family:"${o.f}","Noto Sans",sans-serif'><bdi>${o.n}</bdi></b><span>${o.l}</span></button>`).join('');
+
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let T=window.THREE,gl;
+try{gl=new T.WebGLRenderer({antialias:true,alpha:true})}catch(e){}
+if(!gl){$('all').hidden=false;$('close').hidden=true}else start();
+
+function start(){
+const box=$('scene');gl.setPixelRatio(Math.min(devicePixelRatio||1,2));gl.outputEncoding=T.sRGBEncoding;box.append(gl.domElement);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.5,200);
+scene.add(new T.HemisphereLight(0xfffaf0,0x9a7f78,.78));
+const sun=new T.DirectionalLight(0xfff3dc,.62);sun.position.set(-7,12,9);scene.add(sun);
+const tilt=new T.Group(),B=new T.Group();tilt.rotation.x=.72;tilt.add(B);scene.add(tilt);
+const rnd=(s=>()=>(s=s*16807%2147483647)/2147483647)(101);
+const mix=(a,b,t)=>a+(b-a)*t,sat=x=>Math.min(1,Math.max(0,x)),ez=x=>x*x*(3-2*x);
+
+// --- атласы с именами
+const cols=10,rows=11,S=Math.min(4096,gl.capabilities.maxTextureSize),cv=document.createElement('canvas');cv.width=cv.height=S;
+const c1=document.createElement('canvas');c1.width=c1.height=2048;
+const tx=new T.CanvasTexture(cv),t1=new T.CanvasTexture(c1);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;
+paint=()=>{
+ let g=cv.getContext('2d'),w=S/cols,h=S/rows,R=5;
+ g.fillStyle='#fffaf0';g.fillRect(0,0,S,S);g.textBaseline='alphabetic';g.fillStyle=g.strokeStyle='#8a5312';g.lineJoin='round';
+ N.forEach((o,i)=>{const x=i%cols*w,y=(i/cols|0)*h,rh=h/R;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+  g.font=font(o,100);const m=g.measureText(o.n),a=m.actualBoundingBoxAscent,d=m.actualBoundingBoxDescent,k=rh*.86/(a+d);
+  const tw=(m.width+16)*k,n=Math.max(1,Math.round(w/tw)),sx=w/n/(m.width+16);
+  for(let r=0;r<R;r++)for(let j=-1;j<=n;j++){g.setTransform(sx,0,0,k,x+(j+(r%2)/2)*w/n,y+r*rh+rh*.07+a*k);g.lineWidth=2;g.strokeText(o.n,8,0);g.fillText(o.n,8,0)}
+  g.restore()});
+ g=c1.getContext('2d');g.clearRect(0,0,2048,2048);g.fillStyle='#fff6e0';g.textAlign='center';g.textBaseline='middle';
+ N.forEach((o,i)=>{g.font=font(o,62);const q=Math.min(1,190/g.measureText(o.n).width);g.font=font(o,62*q);g.fillText(o.n,(i%cols+.5)*204.8,((i/cols|0)+.5)*2048/rows)});
+ tx.needsUpdate=t1.needsUpdate=true};
+paint();
+
+// --- роза: бутон и раскрытая форма
+const P=30,U=11,V=8;
+function rose(open){const p=[];
+ for(let i=0;i<P;i++){const k=i/(P-1),th=i*2.39996,R=(.04+.43*Math.pow(k,.85))*mix(.5,1,open),W=mix(2,.82,Math.pow(k,.6)),H=mix(.88,.68,k)*mix(1.12,1,open),cu=sat((k-.22)/.78)*open;
+  for(let b=0;b<=V;b++)for(let a=0;a<=U;a++){const u=a/U*2-1,v=b/V,e=v*(1-.2*Math.pow(Math.abs(u),3));
+   let r=R*(.3+.7*Math.sin(Math.pow(e,.7)*Math.PI/2))+cu*Math.pow(e,4)*(.17+.09*(1-u*u))+.035*u*v+.018*Math.sin(u*5+i*1.7)*v*v*v;
+   const y=H*e-cu*Math.pow(e,6)*(.17+.1*(1-u*u))-.45,q=th+u*W;p.push(Math.cos(q)*r,y,Math.sin(q)*r)}}
+ return p}
+const ix=[],uv=[],ao=[];
+for(let i=0;i<P;i++){const o=i*(U+1)*(V+1),k=i/(P-1);for(let b=0;b<=V;b++)for(let a=0;a<=U;a++){uv.push(a/U,b/V);ao.push(mix(.1,1,Math.pow(b/V,1.7))*mix(.86,1,k));
+ if(a<U&&b<V){const s=o+b*(U+1)+a;ix.push(s,s+U+1,s+1,s+1,s+U+1,s+U+2)}}}
+const mk=o=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(rose(o),3));g.setIndex(ix);g.computeVertexNormals();return g};
+const G=mk(1),G0=mk(0);G.setAttribute('bud',G0.attributes.position);G.setAttribute('budN',G0.attributes.normal);
+G.setAttribute('uv',new T.Float32BufferAttribute(uv,2));G.setAttribute('ao',new T.Float32BufferAttribute(ao,1));
+const cell=new Float32Array(C*2);N.forEach((_,i)=>{cell[i*2]=i%cols;cell[i*2+1]=i/cols|0});
+G.setAttribute('cell',new T.InstancedBufferAttribute(cell,2));
+const op=new T.InstancedBufferAttribute(new Float32Array(C),1);op.setUsage(T.DynamicDrawUsage);G.setAttribute('op',op);
+const mat=new T.MeshLambertMaterial({side:T.DoubleSide});
+mat.onBeforeCompile=s=>{s.uniforms.tx={value:tx};
+ s.vertexShader='attribute vec3 bud,budN;attribute vec2 cell;attribute float ao,op;varying vec2 vL,vC;varying float vA,vD;\n'+s.vertexShader
+  .replace('#include <beginnormal_vertex>','vec3 objectNormal=normalize(mix(budN,normal,op));')
+  .replace('#include <begin_vertex>','vec3 transformed=mix(bud,position,op);vL=uv;vC=cell;vA=ao;vD=-(modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).z;');
+ s.fragmentShader='uniform sampler2D tx;varying vec2 vL,vC;varying float vA,vD;\n'+s.fragmentShader
+  .replace('#include <map_fragment>',`vec2 q=vL;if(gl_FrontFacing)q.x=1.-q.x;q=clamp(q,.012,.988);
+  vec4 tc=sRGBToLinear(texture2D(tx,vec2((vC.x+q.x)/${cols}.,1.-(vC.y+1.-q.y)/${rows}.)));
+  tc.rgb=mix(vec3(1.,.955,.86),tc.rgb,mix(1.,.22,smoothstep(8.,26.,vD)));
+  diffuseColor.rgb*=tc.rgb*mix(vec3(.66,.5,.32),vec3(1.06,1.05,1.03),vA);`)};
+tx.encoding=T.LinearEncoding;
+const M=new T.InstancedMesh(G,mat,C);M.frustumCulled=false;B.add(M);
+
+const R0=5.25,top=1-Math.cos(1.06),pos=[],nor=[],qs=[],sc=[],col=new T.Color(),up=new T.Vector3(0,1,0);
+for(let i=0;i<C;i++){const c=1-(i+.4)/C*top,s=Math.sqrt(1-c*c),a=i*2.39996,n=new T.Vector3(s*Math.cos(a),c,s*Math.sin(a));
+ pos.push(new T.Vector3(n.x*R0,n.y*R0*.86-.4+(rnd()-.5)*.22,n.z*R0));
+ nor.push(n.clone());const d=n.clone();d.x+=(rnd()-.5)*.2;d.z+=(rnd()-.5)*.2;d.normalize();
+ qs.push(new T.Quaternion().setFromUnitVectors(up,d).multiply(new T.Quaternion().setFromAxisAngle(up,rnd()*6.28)));sc.push(1.2+rnd()*.2);
+ const w=rnd();M.setColorAt(i,col.setRGB(1,mix(.965,1,w),mix(.92,1,w)))}
+
+// --- зелень под розами
+const green=new T.MeshLambertMaterial({color:0x10260f,side:T.DoubleSide});
+const dome=new T.Mesh(new T.SphereGeometry(R0-.75,40,14,0,6.2832,0,1.06),green);dome.scale.y=.86;dome.position.y=-.42;B.add(dome);
+const cone=new T.Mesh(new T.CylinderGeometry(4.25,.4,6.9,40,1,true),green);cone.position.y=-1.75;dome.add(cone);
+const lg=new T.SphereGeometry(.34,8,6);lg.scale(.5,1,.12);const leaf=new T.InstancedMesh(lg,new T.MeshLambertMaterial({color:0x3f6b3a}),30);
+const m4=new T.Matrix4(),sv=new T.Vector3();
+for(let i=0;i<30;i++){const c=1-rnd()*top*.97,s=Math.sqrt(1-c*c),a=rnd()*6.28,n=new T.Vector3(s*Math.cos(a),c,s*Math.sin(a));
+ leaf.setMatrixAt(i,m4.compose(new T.Vector3(n.x*(R0+.1),n.y*(R0-.02)*.86-.4,n.z*(R0+.1)),new T.Quaternion().setFromUnitVectors(up,n).multiply(new T.Quaternion().setFromEuler(new T.Euler(rnd()-.5,rnd()*6,rnd()-.5))),sv.set(1,1,1)))}
+B.add(leaf);
+
+// --- бумага
+const NECK=-5.3;
+function sheet(mid,half,off,hue,hi){const A=64,D=26,p=[],c=[],id=[],k=new T.Color(hue),z=new T.Color();
+ for(let j=0;j<=D;j++)for(let i=0;i<=A;i++){const s=i/A*2-1,t=j/D,a=mid+s*half,corner=Math.pow(1-Math.abs(s),1.2);
+  const L=t*(hi+corner*1.5-.5*Math.abs(s)),ta=L/8.2;
+  let r=.62+off*(.3+t)+4.6*Math.pow(ta,.8)+Math.pow(Math.max(0,ta-.86),1.3)*4.6;
+  r+=.1*Math.sin(a*26+off*9)*Math.pow(1-t,2)+.16*Math.sin(a*5+off*20)*t*t+.3*Math.pow(Math.abs(s),6)*t;
+  p.push(Math.cos(a)*r,NECK+L,Math.sin(a)*r);
+  const f=mix(.66,1,Math.pow(t,.7))*(1+.05*Math.sin(a*26+off*9)*(1-t));z.copy(k).multiplyScalar(f);c.push(z.r,z.g,z.b);
+  if(i<A&&j<D){const q=j*(A+1)+i;id.push(q,q+A+1,q+1,q+1,q+A+1,q+A+2)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(id);g.computeVertexNormals();return g}
+const pm=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+const paper=new T.Group();B.add(paper);
+[[0,1.25,.1,0xf2c9d4,7.9],[1.57,1.2,.2,0xeebccb,7.7],[3.14,1.25,.12,0xf2c9d4,8],[4.71,1.2,.22,0xeebccb,7.8],[.8,1,.36,0xf7dbe2,7],[2.4,1,.4,0xf7dbe2,7.2],[3.95,1,.36,0xf5d3dc,7],[5.5,1,.42,0xf7dbe2,7.1]].forEach(a=>paper.add(new T.Mesh(sheet(...a),pm)));
+{const A=120,D=16,p=[],c=[],id=[],k=new T.Color(0xf4ced9);// юбка под лентой
+ for(let j=0;j<=D;j++)for(let i=0;i<=A;i++){const t=j/D,s=i/A*2-1,a=1.57+Math.PI+s*(Math.PI-.42*t),r=.62+1.9*Math.pow(t,.8)+(.08+.26*t)*Math.sin(a*11);
+  p.push(Math.cos(a)*r,NECK-t*(3.5+.5*Math.sin(a*2)),Math.sin(a)*r);const f=(.74+.26*t)*(1+.09*Math.sin(a*11));c.push(k.r*f,k.g*f,k.b*f);
+  if(i<A&&j<D){const q=j*(A+1)+i;id.push(q,q+1,q+A+1,q+1,q+A+2,q+A+1)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(id);g.computeVertexNormals();paper.add(new T.Mesh(g,pm))}
+const tie=new T.Mesh(new T.TorusGeometry(.74,.17,10,40),new T.MeshLambertMaterial({color:0xf9dde5}));tie.rotation.x=1.5708;tie.scale.z=2;tie.position.y=NECK;paper.add(tie);
+const stems=new T.InstancedMesh(new T.CylinderGeometry(.085,.085,4.6,7),new T.MeshLambertMaterial({color:0x5d8b3c}),30);
+for(let i=0;i<30;i++){const a=i*2.4,r=.52*Math.sqrt(i/30),d=new T.Vector3(-Math.cos(a)*r*.32,1,-Math.sin(a)*r*.32).normalize();stems.setMatrixAt(i,m4.compose(new T.Vector3(Math.cos(a)*r*1.6,NECK-2.1-rnd()*.3,Math.sin(a)*r*1.6),new T.Quaternion().setFromUnitVectors(up,d),sv.set(1,1,1)))}
+paper.add(stems);
+
+// --- имена, которые слетаются в букет
+const qg=new T.InstancedBufferGeometry(),pl=new T.PlaneGeometry(2.5,2.27);qg.index=pl.index;qg.attributes.position=pl.attributes.position;qg.attributes.uv=pl.attributes.uv;qg.instanceCount=C;
+const to=[],fr=[];pos.forEach((p,i)=>{to.push(p.x,p.y+.6,p.z);const a=rnd()*6.28,h=rnd()*2-1,r=9+rnd()*5;fr.push(Math.cos(a)*r,h*10,Math.sin(a)*r)});
+qg.setAttribute('to',new T.InstancedBufferAttribute(new Float32Array(to),3));qg.setAttribute('fr',new T.InstancedBufferAttribute(new Float32Array(fr),3));qg.setAttribute('cell',G.attributes.cell);
+const pr=new T.InstancedBufferAttribute(new Float32Array(C),1);pr.setUsage(T.DynamicDrawUsage);qg.setAttribute('pr',pr);
+const fly=new T.Mesh(qg,new T.ShaderMaterial({uniforms:{t:{value:t1}},transparent:true,depthWrite:false,
+ vertexShader:`attribute vec3 to,fr;attribute vec2 cell;attribute float pr;varying vec2 v;varying float a;
+ void main(){float e=pr*pr*(3.-2.*pr);vec3 c=mix(fr,to,e);float w=(1.-e)*2.6;c.xz=mat2(cos(w),-sin(w),sin(w),cos(w))*c.xz;
+ vec4 m=modelViewMatrix*vec4(c,1.);m.xy+=position.xy*mix(.95,.4,e);gl_Position=projectionMatrix*m;
+ v=vec2((cell.x+uv.x)/${cols}.,1.-(cell.y+1.-uv.y)/${rows}.);a=smoothstep(0.,.12,pr)*(1.-smoothstep(.86,1.,pr));}`,
+ fragmentShader:`uniform sampler2D t;varying vec2 v;varying float a;void main(){vec4 c=texture2D(t,v);gl_FragColor=vec4(1.,.96,.87,c.a*a);if(gl_FragColor.a<.01)discard;}`}));
+fly.frustumCulled=false;B.add(fly);
+
+// --- снег
+const sn=160,sp=new Float32Array(sn*3);for(let i=0;i<sn*3;i++)sp[i]=(rnd()-.5)*34;
+const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(sp,3));
+const dc=document.createElement('canvas');dc.width=dc.height=32;{const g=dc.getContext('2d'),r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'#fff');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,32,32)}
+scene.add(new T.Points(sg,new T.PointsMaterial({map:new T.CanvasTexture(dc),size:.26,transparent:true,opacity:.6,depthWrite:false})));
+
+// --- камера
+const ctl=new T.OrbitControls(cam,gl.domElement);Object.assign(ctl,{enablePan:false,enableDamping:true,dampingFactor:.08,minDistance:3.2,maxDistance:70,rotateSpeed:.7});
+let sel=-1,tw=null,spin=0;const home={p:new T.Vector3(),t:new T.Vector3(0,-.7,0)};
+function size(){const w=box.clientWidth||1,h=box.clientHeight||1;gl.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+ const k=Math.tan(17.5*Math.PI/180),d=Math.max(8.9/k,7/(k*cam.aspect));home.p.set(0,d*.16,d);if(sel<0&&!tw){cam.position.copy(home.p);ctl.target.copy(home.t)}}
+new ResizeObserver(size).observe(box);size();
+const go=(p,t)=>{if(calm){cam.position.copy(p);ctl.target.copy(t);return}tw={a:cam.position.clone(),b:p.clone(),c:ctl.target.clone(),d:t.clone(),s:performance.now()}};
+function pick(i){if(performance.now()-t0<DUR)t0=-1e9;sel=i;const o=N[i];$('nm').textContent=o.n;$('nm').style.fontFamily=o.f==='Noto Sans'?'':`"${o.f}"`;$('lg').textContent=note[i]||o.l;
+ $('card').hidden=$('home').hidden=false;$('again').hidden=true;$('next').textContent='Следующая роза';$('top').style.opacity=0;
+ B.updateWorldMatrix(true,false);const c=B.localToWorld(pos[i].clone()),n=nor[i].clone().transformDirection(B.matrixWorld);
+ if(n.y>.9){n.y=.9;n.normalize()}
+ const dist=cam.aspect<1?5.4:4.6;go(c.clone().addScaledVector(n,dist),c.addScaledVector(new T.Vector3(0,-1,0),cam.aspect<1?.35:.3))}
+function back(){sel=-1;$('card').hidden=$('home').hidden=true;$('again').hidden=false;$('next').textContent='Рассмотреть розу';$('top').style.opacity=1;go(home.p,home.t)}
+let last=-1;
+$('next').onclick=()=>{last=(last+1)%C;pick(last)};$('home').onclick=back;$('open').onclick=()=>{$('all').hidden=false;$('close').focus()};
+$('close').onclick=()=>{$('all').hidden=true;$('open').focus()};addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('all').hidden)$('close').click();else if(sel>=0)back()}});
+$('list').onclick=e=>{const b=e.target.closest('button');if(b){$('all').hidden=true;last=+b.dataset.i;pick(last)}};
+const DUR=9500;let t0=calm?-1e9:performance.now()+400;$('again').onclick=()=>{t0=performance.now();done=false};
+let dn=null;gl.domElement.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];tw=null});
+gl.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8)return;
+ const w=box.clientWidth,h=box.clientHeight;let best=-1,bd=1e9;B.updateWorldMatrix(true,false);
+ pos.forEach((p,i)=>{const c=B.localToWorld(p.clone()),n=nor[i].clone().transformDirection(B.matrixWorld);if(n.dot(cam.position.clone().sub(c))<0)return;
+  const dz=c.distanceTo(cam.position);c.project(cam);const d=Math.hypot((c.x+1)/2*w-e.clientX,(1-c.y)/2*h-e.clientY);if(d<bd&&d<h/dz*1.1){bd=d;best=i}});
+ if(best>=0){last=best;pick(best)}});
+
+let done=false,pt=performance.now();
+function grow(now){const e=now-t0;
+ for(let i=0;i<C;i++){const st=1200+i*42,f=sat((e-st+1200)/2300),b=sat((e-st-900)/2000),s=sc[i]*(b<=0?.0001:Math.min(1,.15+1.1*ez(b)));
+  pr.array[i]=f;op.array[i]=ez(sat((b-.15)/.85));M.setMatrixAt(i,m4.compose(pos[i],qs[i],sv.set(s,s,s)))}
+ const pp=ez(sat(e/2200));paper.scale.set(mix(.25,1,pp),mix(.6,1,pp),mix(.25,1,pp));dome.scale.set(pp,.86*pp,pp);leaf.visible=e>5200;
+ pr.needsUpdate=op.needsUpdate=M.instanceMatrix.needsUpdate=true;fly.visible=e<DUR;done=e>DUR}
+window.__skip=()=>{t0=-1e9;done=false};window.__pick=pick;window.__at=x=>{t0=performance.now()-x;done=false};
+gl.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min(.05,(now-pt)/1000);pt=now;
+ if(!done)grow(now);
+ if(!calm){spin+=((sel<0?.13:0)-spin)*.05;B.rotation.y+=spin*dt;for(let i=0;i<sn;i++){sp[i*3+1]-=dt*(.5+i%5*.12);sp[i*3]+=Math.sin(now/1700+i)*dt*.15;if(sp[i*3+1]<-17)sp[i*3+1]=17}sg.attributes.position.needsUpdate=true}
+ if(tw){const k=sat((now-tw.s)/1300),z=ez(k);cam.position.lerpVectors(tw.a,tw.b,z);ctl.target.lerpVectors(tw.c,tw.d,z);if(k>=1)tw=null}
+ ctl.update();gl.render(scene,cam)});
+}
+}
+</script>
+
+</body></html>
